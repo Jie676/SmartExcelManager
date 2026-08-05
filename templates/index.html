@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }}{% endblock %}
+
+{% block workspace %}
+<section class="workspace-page">
+    <div class="page-heading">
+        <h1>Excel 自动整理</h1>
+        <p>统一复用的桌面工具前端模板，后续仅替换主工作区内容即可。</p>
+    </div>
+
+    <div class="workspace-stack">
+        <section class="card upload-card" id="uploadArea" aria-label="上传区域">
+            <input id="excelFileInput" class="hidden-input" type="file" accept=".xlsx,.xls" multiple />
+            <button class="upload-card-button" type="button" onclick="chooseFile()">
+                <span class="upload-icon" aria-hidden="true">📁</span>
+                <span class="upload-title">拖拽 Excel 文件到这里</span>
+                <span class="upload-subtitle">或</span>
+                <span class="upload-link">点击选择文件</span>
+                <span class="upload-filename" id="selectedFileName">当前未选择文件</span>
+            </button>
+            <div class="uploaded-files-list" id="uploadedFilesList" aria-live="polite">
+                <div class="section-title">已上传</div>
+                <div class="uploaded-files-empty" id="uploadedFilesEmpty">暂无已上传文件</div>
+            </div>
+ 
+        </section>
+
+        <section class="card data-card" aria-label="Excel 展示区域">
+            <div class="data-card-header">
+                <div>
+                    <div class="section-title">Excel 展示区</div>
+                    <div class="data-card-subtitle">展示当前已导入并合并的数据</div>
+                </div>
+                <div class="data-card-actions">
+                    <button class="action-btn primary-btn" type="button" onclick="downloadAllData()">下载全部</button>
+                    <button class="action-btn danger-btn" type="button" onclick="clearAllData()">清除数据</button>
+                    <button class="action-btn print-btn" type="button" onclick="openPrintDesigner()">🖨 打印</button>
+                </div>
+                <div class="data-card-info" id="tableInfo">共 0 行</div>
+            </div>
+            <div class="data-card-toolbar">
+                <button class="toolbar-btn" type="button" onclick="showSortDialog()">排序</button>
+                <button class="toolbar-btn" type="button" onclick="showFilterDialog()">筛选</button>
+                <button class="toolbar-btn" type="button" id="resetFilterBtn" style="display:none;" onclick="resetFilter()">恢复筛选</button>
+            </div>
+            <div class="data-table-empty" id="tableEmpty">暂无 Excel 数据，请先上传文件</div>
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card download-card is-hidden" id="downloadPanel" aria-label="下载区域">
+            <div class="section-title">下载区域</div>
+            <div class="download-grid" id="downloadList">
+                <div class="download-item">
+                    <span class="download-name">综合 Excel</span>
+                    <span class="download-state">待生成</span>
+                </div>
+                <div class="download-item">
+                    <span class="download-name">打印版 Excel</span>
+                    <span class="download-state">待生成</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 排序对话框 -->
+        <div class="modal-overlay" id="sortModal">
+            <div class="modal">
+                <div class="modal-title">按列排序</div>
+                <div class="modal-body">
+                    <div class="modal-input-group">
+                        <label>排序列名</label>
+                        <select id="sortColumnSelect" class="modal-select"></select>
+                    </div>
+                    <div class="modal-input-group">
+                        <label>排序方向</label>
+                        <select id="sortDirection" class="modal-select">
+                            <option value="true">升序（A→Z）</option>
+                            <option value="false">降序（Z→A）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="modal-btn cancel" type="button" onclick="closeModal('sortModal')">取消</button>
+                    <button class="modal-btn confirm" type="button" onclick="applySort()">确认排序</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选对话框 -->
+        <div class="modal-overlay" id="filterModal">
+            <div class="modal">
+                <div class="modal-title">按列筛选</div>
+                <div class="modal-body">
+                    <div class="modal-input-group">
+                        <label>筛选列名</label>
+                        <select id="filterColumnSelect" class="modal-select"></select>
+                    </div>
+                    <div class="modal-input-group">
+                        <label>筛选条件类型</label>
+                        <select id="filterType" class="modal-select">
+                            <option value="contains">包含</option>
+                            <option value="exact">完全匹配</option>
+                            <option value="start_with">开头匹配</option>
+                            <option value="end_with">结尾匹配</option>
+                        </select>
+                    </div>
+                    <div class="modal-input-group">
+                        <label>筛选值</label>
+                        <input type="text" id="filterValueInput" placeholder="输入筛选值" class="modal-input">
+                        <span class="modal-hint">例如筛选“张三”或“包含某关键词”</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="modal-btn cancel" type="button" onclick="closeModal('filterModal')">取消</button>
+                    <button class="modal-btn confirm" type="button" onclick="applyFilter()">应用筛选</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 打印设计器对话框 -->
+        <div class="modal-overlay print-designer-overlay" id="printDesignerModal" aria-hidden="true">
+            <div class="modal print-designer-modal">
+                <div class="print-designer-header">
+                    <div>
+                        <div class="modal-title">打印设计器</div>
+                        <div class="print-designer-subtitle">根据当前导入数据动态生成打印字段、列宽和预览</div>
+                    </div>
+                    <button class="print-designer-close" type="button" onclick="closePrintDesigner()" aria-label="关闭打印设计器">✕</button>
+                </div>
+
+                <div class="print-designer-layout">
+                    <section class="print-designer-panel print-designer-config-panel">
+                        <div class="print-designer-section">
+                            <div class="section-title">页面设置</div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">页面大小</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printPaperSize" value="A4" checked onchange="setPrintPaperSize(this.value)"> A4</label>
+                                    <label class="print-setting-option"><input type="radio" name="printPaperSize" value="A3" onchange="setPrintPaperSize(this.value)"> A3</label>
+                                </div>
+                            </div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">打印方向</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printOrientation" value="landscape" checked onchange="setPrintOrientation(this.value)"> 横向</label>
+                                    <label class="print-setting-option"><input type="radio" name="printOrientation" value="portrait" onchange="setPrintOrientation(this.value)"> 纵向</label>
+                                </div>
+                            </div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">页边距</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printMargin" value="narrow" onchange="setPrintMargin(this.value)"> 窄</label>
+                                    <label class="print-setting-option"><input type="radio" name="printMargin" value="default" checked onchange="setPrintMargin(this.value)"> 默认</label>
+                                    <label class="print-setting-option"><input type="radio" name="printMargin" value="wide" onchange="setPrintMargin(this.value)"> 宽</label>
+                                </div>
+                            </div>
+
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">文字对齐</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printTextAlign" value="left" onchange="setPrintTextAlign(this.value)"> 左对齐</label>
+                                    <label class="print-setting-option"><input type="radio" name="printTextAlign" value="center" checked onchange="setPrintTextAlign(this.value)"> 居中</label>
+                                    <label class="print-setting-option"><input type="radio" name="printTextAlign" value="right" onchange="setPrintTextAlign(this.value)"> 右对齐</label>
+                                </div>
+                            </div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">行高（px）</div>
+                                <div class="print-setting-options print-setting-options--stacked">
+                                    <label class="print-setting-option print-setting-option--inline">
+                                        <span>统一行高</span>
+                                        <input id="printRowHeightInput" class="print-number-input" type="number" min="18" max="80" value="28" onchange="setPrintRowHeight(this.value)">
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">字体大小（px）</div>
+                                <div class="print-setting-options print-setting-options--stacked">
+                                    <label class="print-setting-option print-setting-option--inline">
+                                        <span>统一字号</span>
+                                        <input id="printFontSizeInput" class="print-number-input" type="number" min="8" max="36" value="12" onchange="setPrintFontSize(this.value)">
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">是否显示网格（默认显示）</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printShowGridLines" value="true" checked onchange="setPrintShowGridLines(this.value)"> 显示</label>
+                                    <label class="print-setting-option"><input type="radio" name="printShowGridLines" value="false" onchange="setPrintShowGridLines(this.value)"> 不显示</label>
+                                </div>
+                            </div>
+                            <div class="print-setting-group">
+                                <div class="print-setting-label">是否每页都需要表头（默认添加）</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printShowTableHeader" value="true" checked onchange="setPrintShowTableHeader(this.value)"> 每页显示表头</label>
+                                    <label class="print-setting-option"><input type="radio" name="printShowTableHeader" value="false" onchange="setPrintShowTableHeader(this.value)"> 只显示首页表头</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="print-designer-section">
+                            <div class="print-designer-section-head">
+                                <div class="section-title">打印字段</div>
+                                <div class="print-designer-actions">
+                                    <button class="toolbar-btn" type="button" onclick="selectAllPrintFields()">全选</button>
+                                    <button class="toolbar-btn" type="button" onclick="clearAllPrintFields()">全不选</button>
+                                </div>
+                            </div>
+                            <div class="print-fields-list" id="printFieldsList"></div>
+                        </div>
+
+                        <div class="print-designer-section">
+                            <div class="print-designer-section-head">
+                                <div class="section-title">列宽设置</div>
+                                <div class="print-designer-actions">
+                                    <button class="toolbar-btn" type="button" onclick="autoCalcPrintWidths()">自动计算宽度</button>
+                                    <button class="toolbar-btn" type="button" onclick="averagePrintWidths()">平均分配宽度</button>
+                                    <button class="toolbar-btn" type="button" onclick="restoreDefaultPrintWidths()">恢复默认</button>
+                                </div>
+                            </div>
+                            <div class="print-widths-table-wrap">
+                                <table class="print-widths-table">
+                                    <thead>
+                                        <tr>
+                                            <th>字段</th>
+                                            <th>宽度(px)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="printWidthsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="print-designer-section">
+                            <div class="section-title">页面宽度检测</div>
+                            <div class="print-width-summary" id="printWidthSummary"></div>
+                        </div>
+
+                        <div class="print-designer-section">
+                            <div class="section-title">分页管理</div>
+                            <div class="print-pagination-mode">
+                                <div class="print-setting-label">分页方式</div>
+                                <div class="print-setting-options">
+                                    <label class="print-setting-option"><input type="radio" name="printPaginationMode" value="auto" checked onchange="setPrintPaginationMode(this.value)"> 自动分页</label>
+                                    <label class="print-setting-option"><input type="radio" name="printPaginationMode" value="manual" onchange="setPrintPaginationMode(this.value)"> 手动分页</label>
+                                </div>
+                            </div>
+                            <div class="print-pagination-summary" id="printPaginationSummary"></div>
+                            <div class="print-pagination-breaks">
+                                <div class="print-designer-section-head">
+                                    <div class="print-designer-subtitle">手动分页时输入每一页结束于第几条数据</div>
+                                    <div class="print-designer-actions">
+                                        <button class="toolbar-btn" type="button" onclick="addPrintPageBreakInput()">新增分页位置</button>
+                                    </div>
+                                </div>
+                                <div class="print-page-break-list" id="printPageBreakList"></div>
+                                <div class="print-pagination-error" id="printPageBreakError"></div>
+                            </div>
+                        </div>
+
+                        <div class="print-designer-section">
+                            <div class="section-title">打印分析</div>
+                            <div class="print-analysis-body" id="printAnalysisBody"></div>
+                        </div>
+                    </section>
+
+                    <section class="print-designer-panel print-designer-preview-panel">
+                        <div class="print-designer-section-head print-designer-preview-head">
+                            <div>
+                                <div class="section-title">实时打印预览</div>
+                                <div class="print-designer-subtitle" id="printPreviewMeta">配置变更后自动刷新</div>
+                            </div>
+                            <div class="print-designer-actions print-preview-navigation">
+                                <button class="toolbar-btn" id="printPreviewPrevBtn" type="button" onclick="goToPrintPreviewPage(-1)">＜ 上一页</button>
+                                <div class="print-preview-page-info" id="printPreviewPageInfo">第 0 / 0 页</div>
+                                <button class="toolbar-btn" id="printPreviewNextBtn" type="button" onclick="goToPrintPreviewPage(1)">下一页 ＞</button>
+                                <button class="toolbar-btn" type="button" onclick="refreshPrintDesignerPreview()">刷新预览</button>
+                            </div>
+                        </div>
+                        <div class="print-preview-shell">
+                            <iframe id="printDesignerPreviewFrame" class="print-preview-frame" title="打印预览" tabindex="0"></iframe>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="print-designer-footer">
+                    <button class="modal-btn cancel" type="button" onclick="closePrintDesigner()">取消</button>
+                    <button class="modal-btn confirm" type="button" onclick="exportPrintDesignerExcel()">导出 Excel</button>
+                    <button class="modal-btn confirm print-designer-secondary-btn" type="button" onclick="exportPrintDesignerPdf()">导出 PDF</button>
+                    <button class="modal-btn confirm" type="button" onclick="browserPrintPrintDesigner()">浏览器打印</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block log_content %}
+<div class="log-line">程序启动成功</div>
+<div class="log-line">等待用户上传文件……</div>
+{% endblock %}

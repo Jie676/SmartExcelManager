@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block scripts %}<script defer src="{{ url_for('static', filename='js/main.js') }}"></script>{% endblock %}
+</head>
+<body class="app-shell">
+    <header class="app-header">
+        <div class="brand-block">
+            <div class="brand-logo" aria-hidden="true">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" onerror="this.style.display='none'">
+                <span class="brand-logo-fallback">◻</span>
+            </div>
+            <div class="brand-text">
+                <div class="brand-name">{{ app_name }}</div>
+            </div>
+        </div>
+        <div class="brand-version">Version {{ app_version }}</div>
+    </header>
+
+    <aside class="app-sidebar" aria-label="功能菜单">
+        <div class="sidebar-section-title">功能菜单</div>
+        <nav class="sidebar-menu">
+            <button class="menu-item active" type="button" data-menu="file-organize">文档导入</button>
+        </nav>
+
+        <section class="sidebar-log" aria-label="运行日志">
+            <div class="sidebar-log-title">系统消息</div>
+            <div class="sidebar-log-viewport" id="logViewport">
+                <div class="log-list" id="logList">
+                    {% block log_content %}{% endblock %}
+                </div>
+            </div>
+        </section>
+    </aside>
+
+    <main class="app-workspace">
+        <!-- 主页 -->
+        <div id="homeWorkspace">
+            {% block workspace %}{% endblock %}
+        </div>
+    </main>
+</body>
+</html>

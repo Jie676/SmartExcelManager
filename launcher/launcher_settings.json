@@ -1,0 +1,21 @@
+{
+  "app_name": "Excel 自动整理助手",
+  "version": "1.0.0",
+  "release_mode": "Release",
+  "flask_host": "127.0.0.1",
+  "flask_port": 5002,
+  "auto_open_browser": true,
+  "max_log_lines": 50,
+  "window_width": 1080,
+  "window_height": 620,
+  "app_root": "C:\\Users\\Courage\\Desktop\\TCMV2.0\\EXCEL_MANAGER_V1.0",
+  "upload_dir": "C:\\Users\\Courage\\Desktop\\TCMV2.0\\EXCEL_MANAGER_V1.0\\data",
+  "output_dir": "C:\\Users\\Courage\\Desktop\\TCMV2.0\\EXCEL_MANAGER_V1.0\\data",
+  "log_dir": "C:\\Users\\Courage\\Desktop\\TCMV2.0\\EXCEL_MANAGER_V1.0\\logs",
+  "settings_file": "C:\\Users\\Courage\\Desktop\\TCMV2.0\\EXCEL_MANAGER_V1.0\\launcher\\launcher_settings.json",
+  "launch_command": [
+    "python",
+    "app.py",
+    "--service"
+  ]
+}

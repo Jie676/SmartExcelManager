@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+
+# Build
+build/
+*.xml
+
+# Logs
+logs/
+
+# User files
+outputs/
+uploads/
+
+# Tests
+test_*.py
+
+# Environment
+.env
+venv/
